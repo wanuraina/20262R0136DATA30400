@@ -9,10 +9,8 @@ FEATURES = ["bm25_rank", "dense_rank", "bm25_score", "dense_score", "bm25_rel", 
 CE_FEATURES = ["ce_score", "ce_gap", "ce_rank"]
 WORD = re.compile(r"[a-z0-9]+")
 
-
 def words(s):
     return set(WORD.findall(s.lower()))
-
 
 def build_query(x, split, bm, de, items, with_label, ce=None):
     """Features for every candidate of one query (union of BM25 and dense top-100)."""
@@ -38,20 +36,20 @@ def build_query(x, split, bm, de, items, with_label, ce=None):
         title_words = words(it["title"])
         overlap = len(title_words & rev_words)
         store = (it.get("store") or "").lower().strip()
-        br, dr = b_rank.get(c, 100), d_rank.get(c, 100)          # 100 = "not in that list"
+        br, dr = b_rank.get(c, 100), d_rank.get(c, 100)          
         bs, ds = b_score.get(c, b_sc[-1]), d_score.get(c, d_sc[-1])
         row = [br, dr, bs, ds,
-               bs / (b_sc[0] + 1e-9),                             # relative to the query's best BM25
-               ds - d_sc[0],                                      # gap to the query's best dense
-               1 / (31 + br) + 1 / (31 + dr),                     # the RRF score itself
+               bs / (b_sc[0] + 1e-9),                             
+               ds - d_sc[0],                                    
+               1 / (31 + br) + 1 / (31 + dr),                     
                int(c in b_rank and c in d_rank),
                overlap / (len(title_words) + 1e-9), overlap,
                int(len(store) > 2 and store in reviews),
                len(title_words), int(bool(it.get("description"))),
                len((it.get("features") or "").split())]
         if ce_q:
-            s = ce_q.get(c, ce_min - 1.0)                         # not scored = below the worst scored
-            row += [s, s - ce_max, ce_rank.get(c, 50)]
+            s = ce_q.get(c, ce_min - 1.0)                         
+            row += [s, s - ce_max, ce_rank.get(c, len(ce_sorted))]
         rows.append(row)
         if with_label:
             labels.append(int(c == x["item_id"]))
@@ -100,7 +98,6 @@ def main():
     dev_q = [build_query(x, "dev", bm, de, items, True, ce) for x in dev]
     gold = [x["item_id"] for x in dev]
 
-    # 5-fold cross-validation on dev
     idx = np.random.RandomState(42).permutation(len(dev))
     ranked = [None] * len(dev)
     for fold in np.array_split(idx, 5):
@@ -112,7 +109,6 @@ def main():
     print(f"rounds={args.rounds} lr={args.lr} leaves={args.leaves} ce={args.ce_file}")
     print(f"[dev, 5-fold CV] Recall@10 = {recall_at_k(ranked, gold, 10):.4f}")
 
-    # Train on all of dev, show which features matter
     X, y, g = stack(dev_q)
     model = lgb.train(params, lgb.Dataset(X, y, group=g), num_boost_round=args.rounds)
     imp = model.feature_importance("gain")

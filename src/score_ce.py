@@ -16,6 +16,7 @@ def main():
     ap.add_argument("--top", type=int, default=50)
     ap.add_argument("--bs", type=int, default=128)
     ap.add_argument("--max_len", type=int, default=512)
+    ap.add_argument("--out", default="ce_scores.pkl")
     args = ap.parse_args()
 
     set_seed(42)
@@ -49,10 +50,11 @@ def main():
             for (qid, c, _, _), v in zip(chunk, s):
                 scores.setdefault(qid, {})[c] = v
 
-    path = OUT_DIR / "ce_scores.pkl"
+    path = OUT_DIR / args.out
     all_scores = pickle.load(open(path, "rb")) if path.exists() else {}
     all_scores[args.split] = scores
     pickle.dump(all_scores, open(path, "wb"))
+    print("Saved scores to", path, flush=True)
 
     if args.split == "dev":
         gold = [x["item_id"] for x in dev]
