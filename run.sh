@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Reproduces the final submission (Kaggle public 0.71265).
-# Usage: bash run.sh <student_id>
-# Needs: data files in ./data, one GPU with >= 24 GB memory.
-# If outputs/dense_ft and outputs/ce exist (downloaded models, see README), training is skipped.
 set -e
 ID=${1:-studentID}
 export HF_HOME=${HF_HOME:-$HOME/.cache/huggingface}
